@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sign in · SAM BOND Reports</title>
+<meta name="description" content="Sign in to see your SAM BOND attendance reports in a browser.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src https://sambond.samuda-sales.workers.dev; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#DCEFE5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#071611" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230F2E26'/%3E%3Cpath d='M8 17l5.5 5.5L24 11' fill='none' stroke='%23BDEBD8' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preload" href="../fonts/Inter-Regular.woff" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="../fonts/InterDisplay-SemiBold.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="dashboard.css">
+<script src="theme.js"></script>
+</head>
+<body class="locked">
+
+<div class="scene" aria-hidden="true"></div>
+<a class="skip" href="#main">Skip to content</a>
+
+<noscript><p class="banner warn nojs">This page needs JavaScript to show your reports. Please turn it on and reload.</p></noscript>
+
+<div class="app" id="app" hidden>
+  <div class="scrim" id="scrim" aria-hidden="true"></div>
+
+  <aside class="side glass" id="side" aria-label="Menu">
+    <div class="brand">
+      <div class="logo" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M8 17l5.5 5.5L24 11" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div><b>SAM BOND</b><small>Reports</small></div>
+      <em>WEB</em>
+      <button class="ib cls" id="navx" type="button" aria-label="Close menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <nav class="menu" id="menu" aria-label="Menu">
+      <span class="pill" id="pill" aria-hidden="true"></span>
+      <div class="msec">Reports</div>
+      <div id="scopes" role="group" aria-label="Whose report"></div>
+      <div id="leaveNav" hidden>
+        <div class="msec">Team</div>
+        <div id="leaveItems" role="group" aria-label="Team"></div>
+      </div>
+      <div id="skuNav" hidden>
+        <div class="msec">SKU</div>
+        <div id="skuItems" role="group" aria-label="SKU"></div>
+      </div>
+      <div id="locNav" hidden>
+        <div class="msec">Location</div>
+        <div id="locItems" role="group" aria-label="Location"></div>
+      </div>
+      <div id="adminNav" hidden>
+        <div class="msec">Admin</div>
+        <div id="adminItems" role="group" aria-label="Admin panel"></div>
+      </div>
+    </nav>
+    <div class="side-foot">
+      <div class="pace" id="pace">
+        <div class="r1"><span>Session</span><b id="paceT"></b></div>
+        <div class="bar"><i id="paceBar"></i></div>
+        <div id="until"></div>
+      </div>
+      <div class="who"><span class="av" id="av" aria-hidden="true"></span><div><b id="who"></b><small id="whoRole"></small></div></div>
+      <div class="sobs">
+        <button class="sob" id="mode2" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.3M12 19.2v2.3M2.5 12h2.3M19.2 12h2.3M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></svg><span>Theme</span></button>
+        <button class="sob" id="out2" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H5.5A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20H9M15 8l4 4-4 4M19 12H9"/></svg><span>Sign out</span></button>
+      </div>
+    </div>
+  </aside>
+
+  <main class="wrap" id="main">
+    <div class="stage">
+      <header class="bar-top glass">
+        <button class="ib mnu" id="mnu" type="button" aria-label="Open menu" aria-controls="side" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+        <div class="tt"><h1 id="title">Reports</h1><p id="sub"></p></div>
+        <button class="ib" id="mode" type="button" aria-label="Switch to the light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.3M12 19.2v2.3M2.5 12h2.3M19.2 12h2.3M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></svg></button>
+        <button class="cta" id="refresh" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.7-6"/><path d="M20.5 4v4.8h-4.8"/></svg><span>Refresh</span></button>
+        <button class="ib keep" id="out" type="button" aria-label="Sign out" title="Sign out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H5.5A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20H9M15 8l4 4-4 4M19 12H9"/></svg></button>
+      </header>
+
+      <form class="fbar glass" id="controls" novalidate>
+        <label class="fl"><span>Period</span>
+          <select id="period">
+            <option value="today" selected>Today</option>
+            <option value="current">This pay period</option>
+            <option value="previous">Last pay period</option>
+            <option value="custom">Choose dates…</option>
+          </select>
+        </label>
+        <span class="dates" id="dates" hidden>
+          <label class="fl"><span>From</span><input type="date" id="from"></label>
+          <label class="fl"><span>To</span><input type="date" id="to"></label>
+        </span>
+        <button class="frs" id="show" type="submit">Show</button>
+        <p class="fsum" id="range"></p>
+      </form>
+
+      <p class="banner note" id="msg" role="status" aria-live="polite" hidden></p>
+
+      <div class="rep adm" id="adminView" hidden></div>
+
+      <div class="rep lv" id="leaveView" hidden></div>
+
+      <div class="rep sku" id="skuView" hidden></div>
+
+      <div class="rep sku loc" id="locView" hidden></div>
+
+      <div class="rep" id="report" hidden>
+        <div class="tiles" id="kpis"></div>
+        <div class="tiles auto" id="kpis2"></div>
+
+        <section class="glass card panel" id="todayCard" aria-labelledby="todayTitle" hidden data-rise>
+          <div class="ph"><h2 id="todayTitle">Today</h2><small id="todayDate"></small></div>
+          <div class="today" id="todayRow"></div>
+          <details class="notin" id="notIn" hidden><summary id="notInSum"></summary><ul id="notInList"></ul></details>
+        </section>
+
+        <section class="glass card panel" id="chartCard" aria-labelledby="chartTitle" hidden data-rise>
+          <div class="ph"><h2 id="chartTitle">Day by day</h2><small>One bar for each day</small></div>
+          <ul class="lg2" id="legend"></ul>
+          <div class="chart" id="chart" tabindex="0" role="group" aria-label="Day by day bars. Use the left and right arrow keys to move between days."></div>
+          <p class="note" id="readout" aria-live="polite">Point at a bar to see that day. Press a bar to see who.</p>
+          <button class="lnk dmore" id="dayMore" type="button" hidden></button>
+          <details class="daytable"><summary>Show these numbers as a table</summary><div class="tw"><table class="t" id="dayTable"></table></div></details>
+        </section>
+
+        <section class="glass card panel" id="peopleCard" aria-labelledby="peopleTitle" hidden data-rise>
+          <div class="ph"><h2 id="peopleTitle">People</h2>
+            <label class="psearch"><span class="sr">Search people</span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>
+              <input id="search" type="search" placeholder="Search name, ID or job" autocomplete="off" spellcheck="false"></label>
+          </div>
+          <div class="tw"><table class="t people" id="people"></table></div>
+          <p class="note" id="peopleNote"></p>
+          <p class="note swipe">Swipe the table sideways to see more columns.</p>
+          <button class="btn alt" id="more" type="button" hidden>Show everybody</button>
+        </section>
+
+        <section class="glass card panel" id="meCard" aria-labelledby="meTitle" hidden data-rise>
+          <h2 id="meTitle">Your days</h2>
+          <div id="meBody"></div>
+        </section>
+
+        <section class="glass card panel" id="dlCard" aria-labelledby="dlTitle" hidden data-rise>
+          <h2 id="dlTitle">Excel files</h2>
+          <p class="note" id="dlNote">The same files as in the app, for the people and dates shown above.</p>
+          <div class="dl" id="dl"></div>
+        </section>
+
+        <footer class="foot" data-rise><span>Your sign-in stays in this browser tab only and is erased when you sign out or close the tab. Nothing from your reports is saved on this device.</span><span><a href="../">Main page</a> · Set in Inter and Lora Italic (<a href="../fonts/Inter-OFL.txt">licence</a>, <a href="../fonts/LoraItalic-OFL.txt">licence</a>)</span></footer>
+      </div>
+    </div>
+  </main>
+</div>
+
+<dialog class="dlg glass" id="dlg" aria-labelledby="dlgTitle">
+  <div class="dlg__in">
+    <button class="ib x" id="dlgClose" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div class="ush"><span class="av" id="dlgAv" aria-hidden="true"></span><div><h2 id="dlgTitle"></h2><small id="dlgSub"></small></div></div>
+    <div id="dlgBody"></div>
+  </div>
+</dialog>
+
+<dialog class="dlg glass" id="adDlg" aria-labelledby="adTitle">
+  <div class="dlg__in">
+    <button class="ib x" id="adClose" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div class="ush"><span class="av" id="adAv" aria-hidden="true"></span><div><h2 id="adTitle"></h2><small id="adSub"></small></div></div>
+    <div id="adBody"></div>
+  </div>
+</dialog>
+
+<dialog class="dlg glass pwd" id="pwDlg" aria-labelledby="pwTitle">
+  <form class="dlg__in" id="pwForm" novalidate>
+    <button class="ib x" id="pwClose" type="button" aria-label="Cancel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div class="ush"><span class="av" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 11V8a5 5 0 0 1 10 0v3M6 11h12a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1Z"/></svg></span><div><h2 id="pwTitle">Confirm with your password</h2><small id="pwSub"></small></div></div>
+    <p class="note" id="pwText"></p>
+    <label class="af"><span>Your own password</span><input id="pwInput" name="confirm-password" type="password" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="200"></label>
+    <p class="lgm aerr" id="pwMsg" role="alert" aria-live="assertive" hidden></p>
+    <div class="arow"><button class="btn alt" id="pwCancel" type="button">Cancel</button><button class="btn" id="pwGo" type="submit"><span id="pwGoText">Confirm</span></button></div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<div class="lgn" id="login" hidden>
+  <div class="lgc" id="lgc">
+    <svg class="msc" id="msc" viewBox="0 0 200 200" aria-hidden="true" focusable="false">
+      <defs>
+        <clipPath id="mclip"><circle cx="100" cy="100" r="96"/></clipPath>
+        <linearGradient id="mbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2C6B57"/><stop offset="1" stop-color="#0F2E26"/></linearGradient>
+        <linearGradient id="mbd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFC08A"/><stop offset=".55" stop-color="#FF8A4F"/><stop offset="1" stop-color="#F0561F"/></linearGradient>
+        <linearGradient id="mhd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFB27C"/><stop offset="1" stop-color="#F26A2E"/></linearGradient>
+      </defs>
+      <circle cx="100" cy="100" r="96" fill="url(#mbg)"/>
+      <g clip-path="url(#mclip)">
+        <g id="mBody">
+          <path d="M100 24C100 24 42 92 42 134a58 58 0 0 0 116 0C158 92 100 24 100 24Z" fill="url(#mbd)"/>
+          <path d="M92 52C80 68 62 96 58 118" fill="none" stroke="#FFE3C8" stroke-width="7" stroke-linecap="round" opacity=".55"/>
+          <g id="mFace">
+            <circle cx="66" cy="146" r="8" fill="#FF5C7A" opacity=".35"/><circle cx="134" cy="146" r="8" fill="#FF5C7A" opacity=".35"/>
+            <g class="eye"><ellipse cx="80" cy="128" rx="14" ry="16" fill="#fff"/><ellipse cx="120" cy="128" rx="14" ry="16" fill="#fff"/>
+              <g id="mPup"><circle cx="80" cy="129" r="7" fill="#2A1A22"/><circle cx="120" cy="129" r="7" fill="#2A1A22"/><circle cx="82.5" cy="126" r="2.2" fill="#fff"/><circle cx="122.5" cy="126" r="2.2" fill="#fff"/></g>
+            </g>
+            <path d="M68 107q11-7 22-2" fill="none" stroke="#B8401A" stroke-width="3.2" stroke-linecap="round"/>
+            <path d="M110 105q11-5 22 2" fill="none" stroke="#B8401A" stroke-width="3.2" stroke-linecap="round"/>
+            <path id="mMouth" d="M88 152Q100 163 112 152" fill="none" stroke="#7A2A12" stroke-width="3.6" stroke-linecap="round"/>
+          </g>
+        </g>
+        <g class="arm" id="mArmL"><path d="M34 214C36 180 52 150 76 132" fill="none" stroke="url(#mhd)" stroke-width="22" stroke-linecap="round"/><ellipse cx="79" cy="128" rx="20" ry="18" fill="url(#mhd)" stroke="#D9521F" stroke-width="1.5"/><path d="M71 116v9M79 114v10M87 116v9" stroke="#D9521F" stroke-width="2" stroke-linecap="round"/></g>
+        <g class="arm" id="mArmR"><path d="M166 214C164 180 148 150 124 132" fill="none" stroke="url(#mhd)" stroke-width="22" stroke-linecap="round"/><ellipse cx="121" cy="128" rx="20" ry="18" fill="url(#mhd)" stroke="#D9521F" stroke-width="1.5"/><path d="M113 116v9M121 114v10M129 116v9" stroke="#D9521F" stroke-width="2" stroke-linecap="round"/></g>
+      </g>
+      <circle cx="100" cy="100" r="95" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="2"/>
+    </svg>
+    <h1 id="loginTitle">SAM BOND <em>Reports</em></h1>
+    <p class="lsub">Sign in with your Employee ID to read your reports</p>
+    <form id="loginForm" autocomplete="on" novalidate>
+      <div class="lgf"><label for="user">Employee ID</label>
+        <div class="lgi"><input id="user" name="username" type="text" inputmode="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="100" required></div></div>
+      <div class="lgf"><label for="pass">Password</label>
+        <div class="lgi"><input class="pw" id="pass" name="password" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="200" required>
+          <button type="button" id="showPass" aria-label="Show password" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
+      <button class="lgb" id="loginGo" type="submit">Sign in</button>
+      <p class="lgm" id="loginMsg" role="alert" aria-live="assertive" hidden></p>
+    </form>
+    <ul class="lgnotes">
+      <li>Here you read your reports. To check in or ask for leave, use the app. Admins can also manage the office here.</li>
+      <li>Signed out after 15 minutes without use, and always after 6 hours.</li>
+      <li>Forgot your password? Ask your admin, or use “Forgot password” in the app.</li>
+    </ul>
+    <p class="lgt"><a href="../">Back to the main page</a></p>
+  </div>
+</div>
+
+<script src="admin.js"></script>
+<script src="leave.js"></script>
+<script src="sku.js"></script>
+<script src="track.js"></script>
+<script src="dashboard.js"></script>
+</body>
+</html>

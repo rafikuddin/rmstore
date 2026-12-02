@@ -46,11 +46,10 @@ class MainActivity : AppCompatActivity() {
         findViewById<android.view.View>(R.id.tileTarget).setOnClickListener { open(TargetActivity::class.java) }
         findViewById<android.view.View>(R.id.tileSurvey).setOnClickListener { open(SurveyActivity::class.java) }
         findViewById<android.view.View>(R.id.cardNotice).setOnClickListener { open(NoticesActivity::class.java) }
-        findViewById<android.view.View>(R.id.tileOrders).setOnClickListener { open(OrdersActivity::class.java) }
-        findViewById<android.view.View>(R.id.tileCustomers).setOnClickListener { open(CustomersActivity::class.java) }
-        HomeLayout.apply(this)
         findViewById<android.view.View>(R.id.cardUpdate).setOnClickListener { pendingUpdate?.let { AppUpdate.offer(this, it) } }
         Thread { AppUpdate.cleanUp(applicationContext) }.start()     // a downloaded APK from an earlier update is no longer needed
+        wrapHomeBlocks()
+        applyHomeLayout()
         setupBottomNav(Tab.HOME)
         Reminders.schedule(this)            // attendance reminders in the notification bar (once; KEEP means no duplicates)
         askNotificationPermission()
@@ -65,6 +64,96 @@ class MainActivity : AppCompatActivity() {
             showLocks()
             loadStatus()
             loadSurveyCount()
+        }
+    }
+
+    // ---- Home sections: moved / hidden by an admin (Admin Panel > Menu) ----
+    // The sections of the Home page are wrapped once, each in its own box, so a section can be moved or hidden as one piece without
+    // touching the code that fills it (that code shows and hides the cards inside by itself).
+    private val homeBlocks = LinkedHashMap<String, android.widget.LinearLayout>()
+    private var updateBox: android.widget.LinearLayout? = null
+    private var homeSig = ""
+
+    private fun wrapHomeBlocks() {
+        val content = findViewById<android.widget.LinearLayout>(R.id.homeContent)
+        val kids = (0 until content.childCount).map { content.getChildAt(it) }
+        if (kids.size != 12) return                                  // the layout was changed: leave Home exactly as it is
+        fun box(vararg idx: Int): android.widget.LinearLayout {
+            val b = android.widget.LinearLayout(this).apply { orientation = android.widget.LinearLayout.VERTICAL }
+            idx.forEach { content.removeView(kids[it]); b.addView(kids[it]) }
+            return b
+        }
+        // children of the page: 0 today card, 1 buttons, 2 app update card, 3 notice card, 4-5 Quick Actions, 6 target, 7 survey, 8-9 leave balance, 10-11 night hold
+        val parts = linkedMapOf("status" to box(0), "shortcuts" to box(1), "notices" to box(3), "actions" to box(4, 5), "target" to box(6),
+            "survey" to box(7), "balance" to box(8, 9), "night" to box(10, 11))
+        updateBox = box(2)
+        homeBlocks.putAll(parts)
+        homeBlocks["custom"] = android.widget.LinearLayout(this).apply { orientation = android.widget.LinearLayout.VERTICAL }
+        content.removeAllViews()
+    }
+
+    /** Puts the sections in the order the admin chose, hides the ones switched off, and builds the admin's own tiles. */
+    private fun applyHomeLayout() {
+        val content = findViewById<android.widget.LinearLayout>(R.id.homeContent)
+        if (homeBlocks.isEmpty()) return
+        val sig = MenuLayout.order(this, "home").joinToString(",") + "|" + MenuLayout.order(this, "home").filter { MenuLayout.hidden(this, "home:$it") }.joinToString(",") +
+            "|" + MenuLayout.custom(this).filter { it.where != "menu" }.joinToString(";") { it.toJson().toString() }
+        if (sig == homeSig) return                                   // nothing changed since the last time: leave the page alone
+        homeSig = sig
+        buildCustomTiles()
+        content.removeAllViews()
+        updateBox?.let { content.addView(it) }                       // the "new app version" card always comes first and cannot be hidden
+        MenuLayout.order(this, "home").forEach { k ->
+            val b = homeBlocks[k] ?: return@forEach
+            (b.parent as? android.view.ViewGroup)?.removeView(b)
+            b.visibility = if (MenuLayout.hidden(this, "home:$k")) android.view.View.GONE else android.view.View.VISIBLE
+            content.addView(b)
+        }
+    }
+
+    /** The admin's own tiles for Home (menus added with "Home" or "Both"): two to a row, like the Quick Actions. */
+    private fun buildCustomTiles() {
+        val box = homeBlocks["custom"] ?: return
+        box.removeAllViews()
+        val list = MenuLayout.custom(this).filter { it.where != "menu" }
+        if (list.isEmpty()) { box.visibility = android.view.View.GONE; return }
+        val dp = resources.displayMetrics.density
+        fun px(v: Int) = (v * dp).toInt()
+        box.addView(TextView(this).apply {
+            text = "More"; textSize = 18f; setTypeface(null, android.graphics.Typeface.BOLD); setTextColor(Pal.c("#6B352A"))
+            layoutParams = android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT).apply { setMargins(px(22), px(22), px(22), 0) }
+        })
+        list.chunked(2).forEach { pair ->
+            val row = android.widget.LinearLayout(this).apply {
+                orientation = android.widget.LinearLayout.HORIZONTAL
+                layoutParams = android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT).apply { setMargins(px(16), px(10), px(16), 0) }
+            }
+            pair.forEach { c ->
+                row.addView(android.widget.LinearLayout(this).apply {
+                    orientation = android.widget.LinearLayout.VERTICAL; gravity = android.view.Gravity.CENTER
+                    setBackgroundResource(R.drawable.bg_tile_peach); isClickable = true; isFocusable = true
+                    setPadding(px(8), px(10), px(8), px(10))
+                    addView(TextView(this@MainActivity).apply { text = c.icon; textSize = 28f; gravity = android.view.Gravity.CENTER })
+                    addView(TextView(this@MainActivity).apply {
+                        text = c.label; textSize = 14f; setTypeface(null, android.graphics.Typeface.BOLD); setTextColor(Pal.c("#6B352A")); gravity = android.view.Gravity.CENTER
+                        maxLines = 2; layoutParams = android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = px(4) }
+                    })
+                    setOnClickListener { openCustom(c) }
+                }, android.widget.LinearLayout.LayoutParams(0, px(96), 1f).apply { marginStart = px(if (pair.indexOf(c) == 0) 0 else 6); marginEnd = px(if (pair.indexOf(c) == 0 && pair.size > 1) 6 else 0) })
+            }
+            if (pair.size == 1) row.addView(android.view.View(this), android.widget.LinearLayout.LayoutParams(0, px(96), 1f).apply { marginStart = px(6) })
+            box.addView(row)
+        }
+    }
+
+    /** A menu the admin added: opens its web link (https only) or shows its text. */
+    private fun openCustom(c: CustomMenu) {
+        if (c.kind == "link") {
+            val uri = try { android.net.Uri.parse(c.value) } catch (e: Exception) { null }
+            if (uri == null || uri.scheme != "https") { android.widget.Toast.makeText(this, "This link cannot be opened.", android.widget.Toast.LENGTH_SHORT).show(); return }
+            try { startActivity(Intent(Intent.ACTION_VIEW, uri)) } catch (e: Exception) { android.widget.Toast.makeText(this, "No app can open this link.", android.widget.Toast.LENGTH_SHORT).show() }
+        } else {
+            androidx.appcompat.app.AlertDialog.Builder(this).setTitle("${c.icon}  ${c.label}").setMessage(c.value).setPositiveButton("OK", null).show()
         }
     }
 
@@ -83,13 +172,45 @@ class MainActivity : AppCompatActivity() {
         startActivity(Intent(this, c))
     }
 
-    /** Locked ways in look faded (the server refuses them anyway). */
+    /**
+     * A menu an admin locked for this person is not shown at all: not as a Home button or tile, not in the Night hold section, not as the notice card
+     * or the bell, not in the bottom bar (setupBottomNav) and not in the side menu (showSideMenu). The server refuses it anyway.
+     * It all comes back by itself when the admin unlocks it (this runs again every time Home opens or refreshes).
+     */
     private fun showLocks() {
-        mapOf(R.id.btnQuickAttendance to "attendance", R.id.btnQuickLeave to "leave", R.id.cardNight to "night", R.id.tileNight to "night",
-            R.id.tileCalendar to "calendar", R.id.tileReports to "reports", R.id.tileTarget to "target", R.id.tileSurvey to "survey", R.id.btnBell to "notices", R.id.bellIcon to "notices", R.id.cardNotice to "notices").forEach { (id, key) ->
-            findViewById<android.view.View>(id)?.fadeIfLocked(this, key)
+        fun v(id: Int): android.view.View? = findViewById(id)
+        fun goneIf(view: android.view.View?, hide: Boolean) { view?.visibility = if (hide) android.view.View.GONE else android.view.View.VISIBLE }
+        mapOf(R.id.btnQuickAttendance to "attendance", R.id.btnQuickLeave to "leave", R.id.tileNight to "night",
+            R.id.tileCalendar to "calendar", R.id.tileReports to "reports", R.id.tileTarget to "target", R.id.tileSurvey to "survey").forEach { (id, key) ->
+            v(id)?.hideIfLocked(this, key)
         }
+        // the row or heading around them goes too when nothing is left in it
+        goneIf(v(R.id.btnQuickAttendance)?.parent as? android.view.View, isLocked("attendance") && isLocked("leave"))
+        val noTiles = isLocked("night") && isLocked("calendar") && isLocked("reports")
+        goneIf(v(R.id.tileNight)?.parent as? android.view.View, noTiles)
+        goneIf(v(R.id.tvQuickHeading), noTiles)
+        tidyRow(R.id.btnQuickAttendance, R.id.btnQuickLeave)
+        tidyRow(R.id.tileNight, R.id.tileCalendar, R.id.tileReports)
+        // the Night hold section of Home (heading line and card)
+        goneIf(v(R.id.cardNight), isLocked("night"))
+        goneIf(v(R.id.tvNightHeading)?.parent as? android.view.View, isLocked("night"))
+        // notices: the bell in the header and the notice card (showNotices decides when the card is shown, but never when notices are locked)
+        goneIf(v(R.id.btnBell)?.parent as? android.view.View, isLocked("notices"))
+        if (isLocked("notices")) v(R.id.cardNotice)?.visibility = android.view.View.GONE
+        // the round picture opens My Profile: with Profile locked it is only a picture
+        v(R.id.cardAvatar)?.isClickable = !isLocked("profile")
         setupBottomNav(Tab.HOME)
+    }
+
+    /** After some tiles of a row were hidden: the first one visible touches the left edge, the last one the right edge, and 12 dp lie between the others. */
+    private fun tidyRow(vararg ids: Int) {
+        val shown = ids.toList().mapNotNull { findViewById<android.view.View>(it) }.filter { it.visibility == android.view.View.VISIBLE }
+        shown.forEachIndexed { i, tile ->
+            val lp = tile.layoutParams as? android.view.ViewGroup.MarginLayoutParams ?: return@forEachIndexed
+            lp.marginStart = if (i == 0) 0 else dp(6)
+            lp.marginEnd = if (i == shown.size - 1) 0 else dp(6)
+            tile.layoutParams = lp
+        }
     }
 
     /** The side menu (👤 button): search, the menus, Light / Dark switch, who is signed in and Logout. */
@@ -98,18 +219,23 @@ class MainActivity : AppCompatActivity() {
         val bell = findViewById<TextView>(R.id.tvBellBadge)
         val unread = if (bell.visibility == android.view.View.VISIBLE) (bell.text.toString().toIntOrNull() ?: 0) else 0
         items.add(SideItem("🏠", "Home", "Menu", current = true) { })
+        items.add(SideItem("📦", "MDS (Mid day sales update)", "Menu") { SkuPrompt.openFromMenu(this) })      // no key: always shown, right under Home (left of Attendance in the bottom bar)
         items.add(SideItem("📸", "Attendance", "Menu", locked = isLocked("attendance"), key = "attendance") { open(AttendanceActivity::class.java) })
         items.add(SideItem("🌴", "Leave", "Menu", locked = isLocked("leave"), key = "leave") { open(LeaveActivity::class.java) })
         items.add(SideItem("🌙", "Night Hold", "Menu", locked = isLocked("night"), key = "night") { open(NightHoldActivity::class.java) })
         items.add(SideItem("📅", "Calendar", "Menu", locked = isLocked("calendar"), key = "calendar") { open(CalendarActivity::class.java) })
         if (session.isManager) items.add(SideItem("👥", "Team", "Menu", locked = isLocked("team"), key = "team") { open(TeamActivity::class.java) })
-        if (Access.canViewTeam(this)) items.add(SideItem("🪪", "Team members (profile & calendar)", "Menu", key = "members") { open(TeamMembersActivity::class.java) })
+        if (Access.canViewTeam(this)) items.add(SideItem("📇", "Team members (profile & calendar)", "Menu", key = "members") { open(TeamMembersActivity::class.java) })
         items.add(SideItem("🔔", "Notices", "Menu", badge = unread, locked = isLocked("notices"), key = "notices") { open(NoticesActivity::class.java) })
         items.add(SideItem("📊", "My Reports", "Menu", locked = isLocked("reports"), key = "reports") { open(ReportActivity::class.java) })
         items.add(SideItem("🎯", "Target vs Collection", "Menu", locked = isLocked("target"), key = "target") { open(TargetActivity::class.java) })
         items.add(SideItem("📋", "Surveys", "Menu", badge = pendingSurveys, locked = isLocked("survey"), key = "survey") { open(SurveyActivity::class.java) })
-        items.add(SideItem("🏪", "Customers", "Menu", key = "customers") { open(CustomersActivity::class.java) })
-        items.add(SideItem("🛒", "Orders", "Menu", key = "orders") { open(OrdersActivity::class.java) })
+        items.add(SideItem("🛒", "Orders", "Menu", locked = isLocked("orders"), key = "orders") { open(OrdersActivity::class.java) })
+        items.add(SideItem("⬇️", "Downloads", "Menu", locked = isLocked("downloads"), key = "downloads") { open(DownloadsActivity::class.java) })
+
+        MenuLayout.custom(this).filter { it.where != "home" }.forEach { c ->
+            items.add(SideItem(c.icon, c.label, "Menu", key = c.key) { openCustom(c) })
+        }
 
         items.add(SideItem("👤", "My Profile", "Settings", locked = isLocked("profile"), key = "profile") { open(ProfileActivity::class.java) })
         items.add(SideItem("🔑", "Change Password", "Settings", key = "password") { ChangePasswordDialog.show(this, session) })
@@ -120,7 +246,6 @@ class MainActivity : AppCompatActivity() {
         pendingUpdate?.let { u ->
             items.add(SideItem("⬆️", "Update app (v${u.optString("versionName")})", "Settings", tint = "#2563EB", key = "update") { AppUpdate.offer(this, u) })
         }
-        if (AdminFlag.get(this)) items.add(SideItem("🏷", "Products", "Settings", key = "products") { open(ProductsActivity::class.java) })
         if (AdminFlag.get(this) && !isLocked("admin")) {
             // the Admin Panel carries its tabs as a sub-menu, in the order the admin chose; each one opens that tab
             val subs = MenuLayout.order(this, "admin").mapNotNull { AdminTabs.find(it) }.map { t ->
@@ -129,7 +254,7 @@ class MainActivity : AppCompatActivity() {
             items.add(SideItem("🛠", "Admin Panel", "Settings", key = "admin", children = subs) { open(AdminActivity::class.java) })
         }
         val role = if (AdminFlag.get(this)) "Admin" else if (session.isManager) "Manager" else "Employee"
-        showSideMenu(MenuLayout.sort(this, items), session.name, "ID: ${session.username} · $role", "RM Store · App version $versionName") {
+        showSideMenu(MenuLayout.sort(this, items), session.name, "ID: ${session.username} · $role", "SAM BOND · App version $versionName") {
             androidx.appcompat.app.AlertDialog.Builder(this).setTitle("Log out?").setMessage("You will have to sign in again.")
                 .setPositiveButton("Log out") { _, _ -> logout() }.setNegativeButton("Cancel", null).show()
         }
@@ -244,7 +369,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** Today's selfie as a small round picture in the status circle, and where it was taken. Back to the pin until attendance is marked. */
-    private fun showTodayDetail(rec: JSONObject?) {
+    private fun showTodayDetail(rec: JSONObject?, driver: Boolean = false) {
         val box = findViewById<android.view.View>(R.id.todayDetail)
         val mini = findViewById<android.widget.ImageView>(R.id.imgTodayMini)
         val pin = findViewById<android.view.View>(R.id.tvTodayPin)
@@ -268,7 +393,16 @@ class MainActivity : AppCompatActivity() {
         }
         val address = rec.optString("address")
         val coords = "${rec.optString("lat")}, ${rec.optString("lng")}"
-        findViewById<TextView>(R.id.tvTodayLoc).text = "📍 " + (if (address.isNotEmpty() && address != "Address unavailable") "$address\n$coords" else coords)
+        // A driver also sends the day end (a car meter picture at the end of the work day): when it was done, or a reminder that it is still to do.
+        val endTime = rec.optString("dayEnd")
+        val endKm = rec.optString("dayEndKm")
+        val driven = rec.optInt("driven", -1)
+        val endLine = when {
+            endTime.isNotEmpty() -> "\n🏁 Day end · $endTime" + (if (endKm.isNotEmpty()) " · $endKm km" else "") + (if (driven >= 0) " · $driven km driven" else "")
+            driver -> "\n🏁 Day end not sent yet: Mark Attendance > Start Day End"
+            else -> ""
+        }
+        findViewById<TextView>(R.id.tvTodayLoc).text = "📍 " + (if (address.isNotEmpty() && address != "Address unavailable") "$address\n$coords" else coords) + endLine
     }
 
     private fun showBigSelfie(fileId: String) {
@@ -278,7 +412,7 @@ class MainActivity : AppCompatActivity() {
             layoutParams = android.view.ViewGroup.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, (320 * resources.displayMetrics.density).toInt())
         }
         PhotoLoader.load(this, session, fileId, img, 640)
-        androidx.appcompat.app.AlertDialog.Builder(this).setView(img).setPositiveButton("Close", null).show()
+        androidx.appcompat.app.AlertDialog.Builder(this).setView(pictureFrame(img, (320 * resources.displayMetrics.density).toInt())).setPositiveButton("Close", null).show()
     }
 
     /** A banner when the server offers a newer app version than the one installed. Hidden when this phone is up to date. */
@@ -311,6 +445,7 @@ class MainActivity : AppCompatActivity() {
 
     fun refreshBell(arr: org.json.JSONArray?) {
         val badge = findViewById<TextView>(R.id.tvBellBadge)
+        if (isLocked("notices")) { badge.visibility = android.view.View.GONE; lastUnread = -1; return }      // no bell, no count and no ding while Notices is locked
         val n = NoticeState.unread(this, arr)
         val isNew = lastUnread in 0 until n
         if (isNew) Chime.play(this)          // a new notice arrived while the app was open: ding-ding
@@ -326,7 +461,7 @@ class MainActivity : AppCompatActivity() {
 
     /** Once per sign-in / app start: fetch the current notices fresh and show them in a pop-up. */
     private fun maybeShowNoticePopup() {
-        if (!NoticePopup.isDue()) return
+        if (!NoticePopup.isDue() || isLocked("notices")) return
         api(JSONObject().put("action", "notices")) { res, _ ->
             val arr = res?.optJSONArray("notices") ?: return@api
             refreshBell(arr)
@@ -338,13 +473,20 @@ class MainActivity : AppCompatActivity() {
     private fun showNotices(arr: org.json.JSONArray?) {
         refreshBell(arr)
         val card = findViewById<android.view.View>(R.id.cardNotice)
-        if (arr == null || arr.length() == 0) { card.visibility = android.view.View.GONE; return }
+        if (isLocked("notices") || arr == null || arr.length() == 0) { card.visibility = android.view.View.GONE; return }
         val first = arr.getJSONObject(0)
         findViewById<TextView>(R.id.tvNoticeTitle).text = first.optString("title")
         findViewById<TextView>(R.id.tvNoticeText).text = first.optString("message")
         val more = arr.length() - 1
         findViewById<TextView>(R.id.tvNoticeMore).text = if (more > 0) "+$more more · tap to see all" else "Tap to read"
         card.visibility = android.view.View.VISIBLE
+    }
+
+    /** A driver has no leave balance on Home: the heading line and the card are not shown (the server says who is a driver). */
+    private fun hideBalanceForDriver(driver: Boolean) {
+        val state = if (driver) android.view.View.GONE else android.view.View.VISIBLE
+        findViewById<android.view.View>(R.id.rowBalHeading)?.visibility = state
+        findViewById<android.view.View>(R.id.cardBalance)?.visibility = state
     }
 
     /** Fills the three leave bars: the bar shows what is left (full = nothing used yet). */
@@ -450,21 +592,35 @@ class MainActivity : AppCompatActivity() {
                 leaveType != null -> { tvStatus.text = "🌴 On $leaveType"; tvStatus.setTextColor(Pal.c("#D97706")) }
                 holidayToday != null -> { tvStatus.text = "🎉 Holiday · $holidayToday"; tvStatus.setTextColor(Pal.c("#7C3AED")) }
                 isFridayToday -> { tvStatus.text = "🗓️ Weekly Off (Friday)"; tvStatus.setTextColor(Pal.c("#8A5F52")) }
-                isAfterCutoff -> { tvStatus.text = "❌ Absent today"; tvStatus.setTextColor(Pal.c("#B91C1C")) }
+                isAfterCutoff && !res.optBoolean("driver") -> { tvStatus.text = "❌ Absent today"; tvStatus.setTextColor(Pal.c("#B91C1C")) }   // a driver has no cut-off time
                 else -> { tvStatus.text = "⏳ Not marked yet"; tvStatus.setTextColor(Pal.c("#DC2626")) }
             }
             tvMonth.text = "Present: $present day(s) (26th–25th)" + (if (absent > 0) "  ·  Absent: $absent" else "")
+            // A driver whose work ran past midnight: the day before is still open (the day end has no cut-off time). A reminder until it is sent.
+            res.optJSONObject("dayEndFor")?.let { de ->
+                if (res.optBoolean("driver") && todayRecord == null && de.optString("dayEnd").isEmpty() && de.optString("date") != today) {
+                    val shown = try { SimpleDateFormat("d MMM", Locale.getDefault()).format(fmt.parse(de.optString("date"))!!) } catch (e: Exception) { de.optString("date") }
+                    tvMonth.text = tvMonth.text.toString() + "\n🏁 Day end for $shown not sent yet: Mark Attendance > Send Day End"
+                }
+            }
+            val manager = if (res.optBoolean("isManager")) android.view.View.VISIBLE else android.view.View.GONE
             session.isManager = res.optBoolean("isManager")
             AdminFlag.set(this, res.optBoolean("isAdmin"))
             MenuLayout.save(this, res.optJSONObject("menuLayout"))
+            applyHomeLayout()
             allowances = res.optJSONArray("allowances")
             showAvatar(res.optString("myPhoto"))
             showNotices(res.optJSONArray("notices"))
             showUpdate(res.optJSONObject("appUpdate"))
-            HomeLayout.save(this, res.optJSONObject("homeLayout"))
-            HomeLayout.apply(this)
-            setupBottomNav(Tab.HOME)
-            showTodayDetail(todayRecord)
+            findViewById<android.view.View>(R.id.navTeam).visibility = if (isLocked("team")) android.view.View.GONE else manager
+            showTodayDetail(todayRecord, res.optBoolean("driver"))
+            Tracking.syncFrom(this, res, todayRecord)          // movement tracking (only when an admin ticked it for this person)
+            LateReason.bind(this, findViewById(R.id.tvLateReason), todayRecord)
+            SkuPrompt.learn(res.optJSONObject("sku"))          // the submit time the admin chose (the pop-up follows it)
+            if (todayLate && todayRecord?.optString("lateReason")?.isEmpty() == true)
+                LateReason.require(this) { loadStatus() }          // late today and no reason yet: compulsory
+            else if (todayRecord != null) SkuPrompt.maybeAsk(this)    // 1-2 PM on a working day: the SKU pop-up (the server decides; it asks only inside that hour)
+            hideBalanceForDriver(res.optBoolean("driver"))
             res.optJSONArray("balance")?.let { showBalance(it) }
             // A night is named by the date its evening started, so between midnight and 6 AM "tonight" is still yesterday's date.
             // The server says which night it is (the night hold hours are set by an admin); the old 6 AM rule is only a fallback.
